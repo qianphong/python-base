@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>汉诺塔动画演示</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        background: #f5f5f5;
+        text-align: center;
+      }
+
+      .controls {
+        margin: 20px;
+      }
+
+      .scene {
+        display: flex;
+        justify-content: space-around;
+        align-items: flex-end;
+        height: 300px;
+        margin-top: 40px;
+      }
+
+      .rod {
+        position: relative;
+        width: 120px;
+        height: 250px;
+        border-bottom: 6px solid #333;
+      }
+
+      .rod::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        width: 6px;
+        height: 220px;
+        background: #333;
+        transform: translateX(-50%);
+      }
+
+      .disk {
+        position: absolute;
+        height: 20px;
+        border-radius: 4px;
+        left: 50%;
+        transform: translateX(-50%);
+        transition: all 0.4s ease;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>汉诺塔动画演示</h2>
+
+    <div class="controls">
+      盘子数量：
+      <input id="nInput" type="number" min="1" max="8" value="4" />
+      <button onclick="init()">生成</button>
+      <button onclick="start()">开始</button>
+    </div>
+
+    <div class="scene">
+      <div class="rod" id="A"></div>
+      <div class="rod" id="B"></div>
+      <div class="rod" id="C"></div>
+    </div>
+
+    <script>
+      const rods = {
+        A: [],
+        B: [],
+        C: [],
+      }
+
+      let moves = []
+      let moving = false
+
+      function init() {
+        if (moving) return
+        const n = Number(nInput.value)
+
+        // 清空
+        Object.values(rods).forEach(r => (r.length = 0))
+        document.querySelectorAll('.disk').forEach(d => d.remove())
+        moves = []
+
+        // 创建盘子
+        for (let i = n; i >= 1; i--) {
+          const disk = document.createElement('div')
+          disk.className = 'disk'
+          disk.dataset.size = i
+          disk.style.width = 40 + i * 20 + 'px'
+          disk.style.background = `hsl(${i * 40}, 70%, 60%)`
+          rods.A.push(disk)
+          document.getElementById('A').appendChild(disk)
+        }
+
+        layout()
+      }
+
+      function layout() {
+        for (const key in rods) {
+          rods[key].forEach((disk, index) => {
+            disk.style.bottom = index * 22 + 'px'
+          })
+        }
+      }
+
+      // 递归：只生成步骤
+      function hanoi(n, from, via, to) {
+        if (n === 1) {
+          moves.push([from, to])
+        } else {
+          hanoi(n - 1, from, to, via)
+          moves.push([from, to])
+          hanoi(n - 1, via, from, to)
+        }
+      }
+
+      async function start() {
+        if (moving) return
+        moving = true
+
+        const n = rods.A.length
+        moves = []
+        hanoi(n, 'A', 'B', 'C')
+
+        for (const [from, to] of moves) {
+          await moveDisk(from, to)
+        }
+
+        moving = false
+      }
+
+      function moveDisk(from, to) {
+        return new Promise(resolve => {
+          const disk = rods[from].pop()
+          rods[to].push(disk)
+          document.getElementById(to).appendChild(disk)
+
+          layout()
+          setTimeout(resolve, 450)
+        })
+      }
+
+      init()
+    </script>
+  </body>
+</html>
